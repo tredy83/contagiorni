@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calcola Giorni</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0f13;
+      --surface: #16181f;
+      --border: #2a2d38;
+      --accent: #e8c97e;
+      --accent2: #c5a04e;
+      --text: #e8e4d9;
+      --muted: #6b6e7e;
+      --red: #e87e7e;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 3rem;
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+      box-shadow: 0 0 80px rgba(232,201,126,0.04), 0 24px 48px rgba(0,0,0,0.5);
+      animation: fadeUp 0.6s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Corner accents */
+    .card::before, .card::after {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .card::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    .label-top {
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+      margin-bottom: 0.3rem;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 2.5rem;
+    }
+
+    .field-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 1.1rem;
+      letter-spacing: 0.05em;
+      padding: 0.75rem 1rem;
+      border-radius: 2px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,201,126,0.08);
+    }
+
+    input[type="text"].error {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(232,126,126,0.08);
+    }
+
+    button {
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 400;
+      padding: 0.75rem 1.2rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #f0d48a; }
+    button:active { transform: scale(0.97); }
+
+    button.reset {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+    }
+    button.reset:hover { background: var(--border); color: var(--text); }
+    button.reset:active { transform: scale(0.97); }
+
+    .error-msg {
+      font-size: 0.65rem;
+      color: var(--red);
+      letter-spacing: 0.05em;
+      margin-top: -1rem;
+      margin-bottom: 1.2rem;
+      min-height: 1em;
+      transition: opacity 0.2s;
+    }
+
+    .result-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 1.5rem;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      margin-top: 0.5rem;
+    }
+
+    .result-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .result-number {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+      display: block;
+    }
+
+    .result-unit {
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 0.3rem;
+      display: block;
+    }
+
+    .result-detail {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 1rem;
+      line-height: 1.6;
+    }
+
+    .result-detail strong {
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .divider {
+      width: 24px;
+      height: 1px;
+      background: var(--border);
+      margin: 0.75rem auto;
+    }
+
+    .today-line {
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      margin-top: 1.5rem;
+      text-align: right;
+    }
+
+    .today-line span { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="label-top">// strumento di calcolo</div>
+    <h1>Calcola <span>Giorni</span></h1>
+    <p class="subtitle">inserisci una data per calcolare i giorni trascorsi</p>
+
+    <label class="field-label" for="dateInput">data di partenza</label>
+    <div class="input-row">
+      <input
+        type="text"
+        id="dateInput"
+        placeholder="GG/MM/AAAA"
+        maxlength="10"
+        autocomplete="off"
+        inputmode="numeric"
+      />
+      <button onclick="calcola()">Calcola</button>
+      <button class="reset" onclick="pulisci()" title="Pulisci">✕</button>
+    </div>
+    <div class="error-msg" id="errMsg"></div>
+
+    <div class="result-box" id="resultBox">
+      <span class="result-number" id="resultNum">—</span>
+      <span class="result-unit" id="resultUnit">giorni trascorsi</span>
+      <div class="divider"></div>
+      <div class="result-detail" id="resultDetail"></div>
+    </div>
+
+    <div class="today-line">oggi: <span id="todayLabel"></span></div>
+  </div>
+
+  <script>
+    // Mostra data odierna
+    const oggi = new Date();
+    oggi.setHours(0,0,0,0);
+    document.getElementById('todayLabel').textContent =
+      oggi.toLocaleDateString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric' });
+
+    // Auto-formatta input mentre si digita
+    const inp = document.getElementById('dateInput');
+    inp.addEventListener('input', function(e) {
+      let v = e.target.value.replace(/\D/g,'');
+      if (v.length > 2) v = v.slice(0,2) + '/' + v.slice(2);
+      if (v.length > 5) v = v.slice(0,5) + '/' + v.slice(5,9);
+      e.target.value = v;
+      inp.classList.remove('error');
+      document.getElementById('errMsg').textContent = '';
+    });
+
+    inp.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') calcola();
+    });
+
+    function calcola() {
+      const raw = inp.value.trim();
+      const errEl = document.getElementById('errMsg');
+      const box = document.getElementById('resultBox');
+
+      errEl.textContent = '';
+      inp.classList.remove('error');
+
+      if (!raw) {
+        showError('Inserisci una data.');
+        return;
+      }
+
+      const parts = raw.split('/');
+      if (parts.length !== 3 || parts[0].length !== 2 || parts[1].length !== 2 || parts[2].length !== 4) {
+        showError('Formato non valido. Usa GG/MM/AAAA.');
+        return;
+      }
+
+      const [gg, mm, aaaa] = parts.map(Number);
+
+      if (mm < 1 || mm > 12) { showError('Mese non valido.'); return; }
+      if (gg < 1 || gg > 31) { showError('Giorno non valido.'); return; }
+      if (aaaa < 1900 || aaaa > oggi.getFullYear() + 50) { showError('Anno non valido.'); return; }
+
+      const dataInizio = new Date(aaaa, mm - 1, gg);
+      dataInizio.setHours(0,0,0,0);
+
+      if (isNaN(dataInizio.getTime()) || dataInizio.getDate() !== gg) {
+        showError('Data non valida (es. 31/02 non esiste).');
+        return;
+      }
+
+      const diff = oggi - dataInizio;
+      const giorni = Math.round(diff / (1000 * 60 * 60 * 24));
+
+      let unitLabel, dettaglio;
+
+      if (giorni < 0) {
+        const futuro = Math.abs(giorni);
+        document.getElementById('resultNum').textContent = futuro;
+        document.getElementById('resultUnit').textContent = futuro === 1 ? 'giorno nel futuro' : 'giorni nel futuro';
+        document.getElementById('resultDetail').innerHTML =
+          `La data inserita è <strong>futura</strong>.<br>
+           Mancano ancora <strong>${futuro}</strong> ${futuro === 1 ? 'giorno' : 'giorni'}.`;
+      } else if (giorni === 0) {
+        document.getElementById('resultNum').textContent = '0';
+        document.getElementById('resultUnit').textContent = 'giorni';
+        document.getElementById('resultDetail').innerHTML = `La data inserita è <strong>oggi</strong>.`;
+      } else {
+        const settimane = Math.floor(giorni / 7);
+        const anni = Math.floor(giorni / 365);
+        const mesi = Math.floor(giorni / 30);
+
+        document.getElementById('resultNum').textContent = giorni;
+        document.getElementById('resultUnit').textContent = giorni === 1 ? 'giorno trascorso' : 'giorni trascorsi';
+
+        let extra = [];
+        if (anni >= 1) extra.push(`<strong>${anni}</strong> ${anni === 1 ? 'anno' : 'anni'}`);
+        if (mesi >= 1 && anni < 5) extra.push(`<strong>${mesi}</strong> mesi (circa)`);
+        if (settimane >= 1 && mesi < 6) extra.push(`<strong>${settimane}</strong> settimane`);
+
+        document.getElementById('resultDetail').innerHTML =
+          `Dal <strong>${raw}</strong> ad oggi:<br>` +
+          (extra.length ? extra.join(' · ') : '');
+      }
+
+      box.classList.remove('visible');
+      void box.offsetWidth; // reflow per animazione
+      box.classList.add('visible');
+    }
+
+    function showError(msg) {
+      document.getElementById('errMsg').textContent = msg;
+      inp.classList.add('error');
+      inp.focus();
+    }
+
+    function pulisci() {
+      inp.value = '';
+      inp.classList.remove('error');
+      document.getElementById('errMsg').textContent = '';
+      const box = document.getElementById('resultBox');
+      box.classList.remove('visible');
+      inp.focus();
+    }
+  </script>
+</body>
+</html>
